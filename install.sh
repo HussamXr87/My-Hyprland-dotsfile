@@ -5,13 +5,43 @@ CONFIG_DIR="${HOME}/.config"
 SRC_CONFIG_DIR="config"
 BACKUP_TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 
-# Ensure jq is installed
-if ! command -v jq &> /dev/null; then
-    echo "Error: 'jq' is required to parse $MANIFEST_FILE. Please install 'jq'."
-    exit 1
-fi
 
-# Function 1: Scans if any file for the specific program exists
+
+
+update_system() {
+
+    echo "Update the System"
+    sudo pacman -Syu
+
+    echo "Installing the nessesary packages"
+
+    sudo pacman -S --needed git base-devel
+    if  [[ -e "${CONFIG_DIR}/packages/pacman.txt" ]] || \
+        [[ -e "${CONFIG_DIR}/packages/aur.txt"]]; then
+        sudo pacman -S --needed $(cat packages/pacman.txt)
+        installing_yay 
+        yay -S --needed $(cat packages/aur.txt)
+    else
+        echo "pacman.txt is missing cant install nessesary packages"
+        exit 1
+    fi
+    
+
+}
+
+installing_yay() {
+    if command -v yay >/dev/null 2>&1; then
+        echo "Skiping Installing AUR helper: yay"
+    else
+        git clone https://aur.archlinux.org/yay.git
+        cd yay 
+        makepkg -si 
+        cd .. 
+        rm -rf yay
+    fi
+}
+
+#Scans if any file for the specific program exists
 check_program_files() {
     local program="$1"
     local items
